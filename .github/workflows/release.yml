@@ -1,0 +1,22 @@
+name: Release
+# Push a tag like v0.1.0 (matching LinkyHub::Webhooks::VERSION) to publish to RubyGems.
+# Secret: RUBYGEMS_API_KEY (rubygems.org → Settings → API keys, scope "Push rubygem").
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  rubygems:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - run: bundle exec rake
+      - name: Check tag matches version
+        run: grep -q "VERSION = \"${GITHUB_REF_NAME#v}\"" lib/linkyhub/webhooks.rb
+      - run: gem build linkyhub-webhooks.gemspec
+      - run: gem push linkyhub-webhooks-*.gem
+        env:
+          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
